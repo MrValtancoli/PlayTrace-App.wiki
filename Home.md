@@ -1,54 +1,50 @@
-Welcome to the PlayTrace-App wiki!
-# Welcome to PlayTrace Wiki
+# PlayTrace Wiki
 
-**PlayTrace** is a free, open-source Android app for real-time football match tagging, designed for coaches, video analysts, and scouts who need precise event timing data.
+**PlayTrace — Analyze The Game** is a free, open-source mobile app for real-time
+football match tagging, built for coaches, video analysts and scouts who need
+precise event timing data. It works fully offline.
+
+> **Status:** v1.0.0 is released for Android. The codebase is cross-platform
+> (React Native + Expo), and iOS validation is in progress.
 
 ## 📚 Documentation
 
-### For Users
-- **[Getting Started](Getting-Started)** - Install and configure PlayTrace
-- **[User Guide](User-Guide)** - Complete usage instructions
-- **[Export Format Reference](Export-Format-Reference)** - JSON/CSV format documentation
-- **[FAQ](FAQ)** - Frequently asked questions
-- **[Workflows & Use Cases](Workflows-and-Use-Cases)** - Real-world examples
+### For users
+- **[Getting Started](Getting-Started)** — install the app and tag your first match
+- **[Export Format Reference](Export-Format-Reference)** — the JSON/CSV schema and the four time references
 
-### For Contributors
-- **[Contributing Guide](https://github.com/MrValtancoli/PlayTrace-App/blob/main/CONTRIBUTING.md)** - How to contribute
-- **[Development Setup](Development-Setup)** - Set up B4A development environment
-- **[Code Architecture](Code-Architecture)** - Project structure overview
-- **[Translation Guide](Translation-Guide)** - Add new languages
+### For contributors
+- **[Development Setup](Development-Setup)** — run PlayTrace from source
+- **[Code Architecture](Code-Architecture)** — how the codebase is organized
+- **[Contributing Guide](https://github.com/MrValtancoli/PlayTrace-App/blob/main/CONTRIBUTING.md)** — how to contribute
 
-## 🚀 Quick Links
+## 🚀 Quick links
 
-- **[Download Latest Release](https://github.com/MrValtancoli/PlayTrace-App/releases)** (coming soon)
-- **[Report a Bug](https://github.com/MrValtancoli/PlayTrace-App/issues/new?template=bug_report.yml)**
-- **[Request a Feature](https://github.com/MrValtancoli/PlayTrace-App/issues/new?template=feature_request.yml)**
-- **[Join Discussions](https://github.com/MrValtancoli/PlayTrace-App/discussions)**
+- **[Download the latest release](https://github.com/MrValtancoli/PlayTrace-App/releases/latest)**
+- **[Report a bug](https://github.com/MrValtancoli/PlayTrace-App/issues/new?template=bug_report.yml)**
+- **[Request a feature](https://github.com/MrValtancoli/PlayTrace-App/issues/new?template=feature_request.yml)**
+- **[Discussions](https://github.com/MrValtancoli/PlayTrace-App/discussions)**
 
-## ⚽ Key Features
+## ⚽ Key features
 
-- ⏱️ Match timer with pause/resume and injury time tracking
-- 🏷️ Customizable tag buttons for events
-- 📊 4 time reference formats for precise analysis
-- 📤 Export to JSON/CSV with share functionality
-- ⚙️ Configurable match information
-- 🔴 Works completely offline
+- ⏱️ Match timer with pause/resume, 1st/2nd half flow and injury time entry
+- 🔁 Crash-safe timing: the clock is rebuilt from saved timestamps if the app is closed mid-match
+- 🏷️ 16 customizable tag buttons (name, color, on/off)
+- 📊 Four time references recorded on every event
+- 📤 Export to JSON and CSV, shared through the system share sheet
+- 📴 Fully offline — no account, no server, no network calls
 
-## 🤝 Community
+## 🤝 Contributing
 
-PlayTrace is built by the football analysis community, for the community. We welcome:
-- Developers (B4A, Android)
-- Designers (UI/UX, graphics)
-- Technical writers (documentation, tutorials)
-- Translators (any language)
-- Football analysts, coaches, and scouts
+Contributions are welcome — bug reports, testing on different devices,
+documentation and code. PlayTrace is maintained by
+[Roberto Valtancoli](https://github.com/MrValtancoli), who makes the structural
+and roadmap decisions; please open an issue to discuss larger changes before
+starting work.
 
-**[Start Contributing →](https://github.com/MrValtancoli/PlayTrace-App/issues/1)**
+New here? The [Welcome Contributors issue](https://github.com/MrValtancoli/PlayTrace-App/issues/1)
+lists good first tasks.
 
 ## 📄 License
 
-PlayTrace is released under the [MIT License](https://github.com/MrValtancoli/PlayTrace-App/blob/main/LICENSE) - free to use, modify, and distribute.
-
----
-
-**Need help?** Open an [issue](https://github.com/MrValtancoli/PlayTrace-App/issues) or start a [discussion](https://github.com/MrValtancoli/PlayTrace-App/discussions).
+PlayTrace is released under the [MIT License](https://github.com/MrValtancoli/PlayTrace-App/blob/main/LICENSE).

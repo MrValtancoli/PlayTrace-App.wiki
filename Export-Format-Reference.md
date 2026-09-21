@@ -1,0 +1,162 @@
+# Export Format Reference
+
+PlayTrace exports a match as **JSON** or **CSV**. Both formats are a **public
+contract**: they are consumed by analysis scripts in Python, R and
+spreadsheets. Field names and their meaning do not change within a major
+version; any change is announced in the release notes and on this page.
+
+- File name: `PlayTrace_YYYYMMDD_HHMM.json` / `.csv` (device local time at export)
+- Encoding: UTF-8, line endings `\n`
+- All times are **device local time**; no time zone is stored.
+
+## The four time references
+
+Every event carries all four, recorded at the moment of tagging.
+
+| Field | Example | Meaning |
+|---|---|---|
+| `timestamp_absolute` | `30/12/25 15:23:45` | Real-world wall clock, `DD/MM/YY HH:MM:SS` |
+| `time_period` | `23:45 1T` | Time within the current half |
+| `time_match` | `68:30 (2T)` | Broadcast-style match time with half indicator |
+| `time_continuous` | `71:30` | Position in a continuously edited video of the match |
+
+`1T` / `2T` mean first half / second half. All clock values are `MM:SS`, where
+minutes are not capped (`100:00` is valid). Paused time is excluded from every
+reference except `timestamp_absolute`.
+
+### `time_period`
+Elapsed time in the current half. Up to and including the regular half
+duration it is `MM:SS`; from one second past it, it switches to injury-time
+notation `<half_duration>+<N>`, where `N` is the started minute of injury time.
+
+| Elapsed in a 45' half | `time_period` |
+|---|---|
+| 45:00 | `45:00 1T` |
+| 45:01 – 46:00 | `45+1 1T` |
+| 46:01 – 47:00 | `45+2 1T` |
+
+### `time_match`
+Match time as shown on a TV scoreboard. The second half starts from the regular
+half duration (`45:00` for 45' halves), **ignoring first-half injury time**.
+Injury time is not converted to `+N` here: 47 minutes into the first half is
+`47:00 (1T)`.
+
+### `time_continuous`
+Where the event sits in a video that was cut at the first second of play, with
+the half-time interval removed and the two halves joined.
+
+The second half therefore starts at the **measured** duration of the first
+half — the time actually played until **End 1st Half** was pressed — not at
+`half_duration + declared injury time`. The declared injury time is a whole
+number of minutes and would drift from the video by up to a minute.
+
+> Matches recorded with builds before the fix for
+> [#26](https://github.com/MrValtancoli/PlayTrace-App/issues/26), or already in
+> progress when the app was updated, fall back to
+> `half_duration + declared injury time` for the second-half base.
+
+### Worked example
+45' halves; the first half is measured at 48:00 (3 minutes declared).
+
+| Moment | `time_period` | `time_match` | `time_continuous` |
+|---|---|---|---|
+| 1st half, 23:45 | `23:45 1T` | `23:45 (1T)` | `23:45` |
+| 1st half, 47:00 | `45+2 1T` | `47:00 (1T)` | `47:00` |
+| 2nd half, 23:30 | `23:30 2T` | `68:30 (2T)` | `71:30` |
+| 2nd half, 35:45 | `35:45 2T` | `80:45 (2T)` | `83:45` |
+
+## JSON
+
+```json
+{
+  "match_info": {
+    "competition": "Serie A",
+    "date": "2026-06-10",
+    "venue": "San Siro",
+    "home_team": "Milan",
+    "away_team": "Inter",
+    "half_duration": 45
+  },
+  "configuration": {
+    "tags": [
+      { "id": 1, "name": "Goal", "color": "#00FF00" },
+      { "id": 4, "name": "Corner", "color": "#1E90FF" }
+    ],
+    "injury_time": { "first_half": 3, "second_half": 5 }
+  },
+  "events": [
+    {
+      "tag_id": 1,
+      "tag_name": "Goal",
+      "timestamp_absolute": "10/06/26 15:23:45",
+      "time_period": "23:45 1T",
+      "time_match": "23:45 (1T)",
+      "time_continuous": "23:45"
+    }
+  ],
+  "metadata": {
+    "app_version": "1.0.0",
+    "export_timestamp": "10/06/26 17:05:12",
+    "total_events": 1,
+    "match_duration": "98:00",
+    "platform": "Android"
+  }
+}
+```
+
+| Field | Type | Notes |
+|---|---|---|
+| `match_info.date` | string | `YYYY-MM-DD`, as entered |
+| `match_info.half_duration` | integer | Minutes per half |
+| `configuration.tags` | array | **Enabled tags only**, `id` 1–16 |
+| `configuration.injury_time.*` | integer | Declared injury minutes per half |
+| `events` | array | In tagging order; see the four time references above |
+| `events[].tag_name` | string | Tag name at the moment of tagging |
+| `metadata.export_timestamp` | string | `DD/MM/YY HH:MM:SS` |
+| `metadata.match_duration` | string | Nominal: `2 × half_duration + both injury times`, `MM:SS` |
+| `metadata.platform` | string | `Android` or `iOS` |
+
+## CSV
+
+One row per event, with a fixed 16-column header. Match information is
+repeated on every row so the file can be filtered and pivoted on its own.
+An export with no events contains only the header.
+
+```
+tag_id,tag_name,timestamp_absolute,time_period,time_match,time_continuous,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
+```
+
+Values containing a comma, double quote or line break are wrapped in double
+quotes, with inner quotes doubled (RFC 4180): `"Stadio ""Grande"", Torino"`.
+
+The CSV does not include tag colors, the list of configured tags,
+`total_events`, `match_duration` or `platform`; use the JSON export if you
+need them.
+
+## Reading the data
+
+**Python (pandas)**
+```python
+import json
+import pandas as pd
+
+with open("PlayTrace_20260610_1705.json", encoding="utf-8") as f:
+    data = json.load(f)
+events = pd.DataFrame(data["events"])
+
+# or
+events = pd.read_csv("PlayTrace_20260610_1705.csv", encoding="utf-8")
+```
+
+**R**
+```r
+library(jsonlite)
+data <- fromJSON("PlayTrace_20260610_1705.json")
+events <- data$events
+
+# or
+events <- read.csv("PlayTrace_20260610_1705.csv", encoding = "UTF-8")
+```
+
+To turn a `MM:SS` field into seconds, split on `:` —
+`time_continuous` is the one to use for seeking in an edited video.
