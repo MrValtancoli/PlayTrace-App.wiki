@@ -5,7 +5,8 @@ football match tagging, built for coaches, video analysts and scouts who need
 precise event timing data. It works fully offline.
 
 > **Status:** v1.0.0 is released for Android. The codebase is cross-platform
-> (React Native + Expo), and iOS validation is in progress.
+> (React Native + Expo), but iOS is not validated yet — help with testing on
+> real iPhones is welcome ([#24](https://github.com/MrValtancoli/PlayTrace-App/issues/24)).
 
 ## 📚 Documentation
 

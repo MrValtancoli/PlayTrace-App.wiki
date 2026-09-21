@@ -12,7 +12,8 @@ first tagged match.
    unknown sources — this is expected for an app distributed outside the Play Store.
 
 ### iOS
-iOS builds are not published yet: validation is in progress. Developers can run
+iOS builds are not published yet: the app has not been validated on real
+iPhones ([#24](https://github.com/MrValtancoli/PlayTrace-App/issues/24)). Developers can run
 the app from source — see [Development Setup](Development-Setup).
 
 ## Before the match
