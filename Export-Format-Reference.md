@@ -129,6 +129,22 @@ tag_id,tag_name,timestamp_absolute,time_period,time_match,time_continuous,compet
 Values containing a comma, double quote or line break are wrapped in double
 quotes, with inner quotes doubled (RFC 4180): `"Stadio ""Grande"", Torino"`.
 
+**Formula protection (since v1.1).** Text values that start with `=`, `+`,
+`-`, `@`, a tab or a carriage return are prefixed with a single quote `'`, so
+Excel, LibreOffice and Google Sheets show them as text instead of running
+them as formulas. A tag named `-1 lost ball` is written as `'-1 lost ball`.
+Numeric columns are never prefixed, and the JSON export is not affected.
+
+If you read the CSV in code and need the original text, strip a leading `'`
+from text columns — or use the JSON export, which always carries the values
+unchanged:
+
+```python
+text_cols = events.select_dtypes("object").columns
+events[text_cols] = events[text_cols].apply(
+    lambda c: c.str.replace(r"^'(?=[=+\-@\t\r])", "", regex=True))
+```
+
 The CSV does not include tag colors, the list of configured tags,
 `total_events`, `match_duration` or `platform`; use the JSON export if you
 need them.
