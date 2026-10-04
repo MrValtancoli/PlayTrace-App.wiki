@@ -14,6 +14,7 @@ precise event timing data. It works fully offline.
 
 ### For users
 - **[Getting Started](Getting-Started)** — install the app and tag your first match
+- **[Workflows and Use Cases](Workflows-and-Use-Cases)** — live and video workflows, for coaches, scouts and video analysts
 - **[Export Format Reference](Export-Format-Reference)** — the JSON/CSV schema and the four time references
 
 ### For contributors
