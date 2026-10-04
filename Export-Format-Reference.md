@@ -84,6 +84,10 @@ number of minutes and would drift from the video by up to a minute.
     ],
     "injury_time": { "first_half": 3, "second_half": 5 }
   },
+  "periods": [
+    { "period": 1, "start_absolute": "10/06/26 15:03:12", "duration": "47:47" },
+    { "period": 2, "start_absolute": "10/06/26 16:05:40", "duration": "49:12" }
+  ],
   "events": [
     {
       "tag_id": 1,
@@ -95,10 +99,11 @@ number of minutes and would drift from the video by up to a minute.
     }
   ],
   "metadata": {
-    "app_version": "1.0.0",
+    "schema_version": 2,
+    "app_version": "1.1.0",
     "export_timestamp": "10/06/26 17:05:12",
     "total_events": 1,
-    "match_duration": "98:00",
+    "match_duration": "96:59",
     "platform": "Android"
   }
 }
@@ -110,21 +115,65 @@ number of minutes and would drift from the video by up to a minute.
 | `match_info.half_duration` | integer | Minutes per half |
 | `configuration.tags` | array | **Enabled tags only**, `id` 1–16 |
 | `configuration.injury_time.*` | integer | Declared injury minutes per half |
-| `events` | array | In tagging order; see the four time references above |
+| `periods` | array | Measured boundaries of the halves that have ended; see below |
+| `events` | array | Tagged events only, in tagging order |
 | `events[].tag_name` | string | Tag name at the moment of tagging |
+| `metadata.schema_version` | integer | Version of this schema; `2` since v1.1 |
 | `metadata.export_timestamp` | string | `DD/MM/YY HH:MM:SS` |
-| `metadata.match_duration` | string | Nominal: `2 × half_duration + both injury times`, `MM:SS` |
+| `metadata.total_events` | integer | Tagged events only — period boundaries are not events |
+| `metadata.match_duration` | string | **Measured**: the halves actually played, `MM:SS` |
 | `metadata.platform` | string | `Android` or `iOS` |
+
+### `periods` (since v1.1)
+
+The real boundaries of each half, so a match can be segmented and its true
+duration computed.
+
+| Field | Type | Notes |
+|---|---|---|
+| `period` | integer | `1` or `2` |
+| `start_absolute` | string | `DD/MM/YY HH:MM:SS` when the half began |
+| `duration` | string | `MM:SS` actually played |
+
+A half appears only once it has ended, because only then is its duration
+known. Exporting during a half therefore reports the halves completed so far.
+
+`start_absolute` describes the match, not a tap: if the analyst started the
+timer late and declared the match time it had reached, this is the
+**reconstructed** kick-off. That is the opposite rule from an event's
+`timestamp_absolute`, which is always the real moment of the tap.
 
 ## CSV
 
-One row per event, with a fixed 16-column header. Match information is
+One row per record, with a fixed 17-column header. Match information is
 repeated on every row so the file can be filtered and pivoted on its own.
-An export with no events contains only the header.
+An export with nothing recorded contains only the header.
 
 ```
-tag_id,tag_name,timestamp_absolute,time_period,time_match,time_continuous,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
+type,tag_id,tag_name,timestamp_absolute,time_period,time_match,time_continuous,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
 ```
+
+**The `type` column (since v1.1).** The CSV is a single timeline: each half
+opens with a `period` row, followed by the `tag` rows of that half.
+
+| `type` | Meaning |
+|---|---|
+| `tag` | An event the analyst tagged |
+| `period` | The start of a half |
+
+On a `period` row, `tag_id` and `tag_name` are empty, `timestamp_absolute`
+holds the start of the half and `time_period` holds its measured duration
+(`47:47 1T`); `time_match` and `time_continuous` are empty.
+
+> **The number of rows is not the number of events.** Filter on the type
+> column first: `df[df.type == "tag"]`. Because `tag_id` is empty on period
+> rows, pandas reads that column as `float64` with `NaN` unless you filter
+> first.
+
+> **JSON and CSV are deliberately different here.** In JSON the periods are a
+> separate block and `events` stays tags only; in CSV they share one stream,
+> because a spreadsheet reads better as a single sequence. The information is
+> the same.
 
 Values containing a comma, double quote or line break are wrapped in double
 quotes, with inner quotes doubled (RFC 4180): `"Stadio ""Grande"", Torino"`.
@@ -146,8 +195,8 @@ events[text_cols] = events[text_cols].apply(
 ```
 
 The CSV does not include tag colors, the list of configured tags,
-`total_events`, `match_duration` or `platform`; use the JSON export if you
-need them.
+`schema_version`, `total_events`, `match_duration` or `platform`; use the JSON
+export if you need them.
 
 ## Reading the data
 
