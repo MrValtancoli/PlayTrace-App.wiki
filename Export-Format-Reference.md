@@ -92,6 +92,7 @@ number of minutes and would drift from the video by up to a minute.
     {
       "tag_id": 1,
       "tag_name": "Goal",
+      "team": "home",
       "timestamp_absolute": "10/06/26 15:23:45",
       "time_period": "23:45 1T",
       "time_match": "23:45 (1T)",
@@ -118,6 +119,7 @@ number of minutes and would drift from the video by up to a minute.
 | `periods` | array | Measured boundaries of the halves that have ended; see below |
 | `events` | array | Tagged events only, in tagging order |
 | `events[].tag_name` | string | Tag name at the moment of tagging |
+| `events[].team` | string or null | `home`, `away`, or `null` when the event was not attributed |
 | `metadata.schema_version` | integer | Version of this schema; `2` since v1.1 |
 | `metadata.export_timestamp` | string | `DD/MM/YY HH:MM:SS` |
 | `metadata.total_events` | integer | Tagged events only — period boundaries are not events |
@@ -143,14 +145,36 @@ timer late and declared the match time it had reached, this is the
 **reconstructed** kick-off. That is the opposite rule from an event's
 `timestamp_absolute`, which is always the real moment of the tap.
 
+### `team` (since v1.1)
+
+Attribution of an event to one side of the match.
+
+| Value | Meaning |
+|---|---|
+| `home` | The team named in `match_info.home_team` |
+| `away` | The team named in `match_info.away_team` |
+| `null` (JSON) / empty (CSV) | The analyst did not attribute this event |
+
+Attribution is **optional**, and the names are deliberately not repeated here:
+they live in `match_info` and can be corrected without touching the events.
+
+An export can mix attributed and unattributed events in the same match: the
+selector clears after each event unless the analyst locks it, so anything
+tagged without choosing a side stays unattributed rather than being assigned
+to the wrong one. Treat `null` as "unknown", never as "home".
+
+Player attribution is planned separately
+([#33](https://github.com/MrValtancoli/PlayTrace-App/issues/33)) and will add
+its own fields without changing this one.
+
 ## CSV
 
-One row per record, with a fixed 17-column header. Match information is
+One row per record, with a fixed 18-column header. Match information is
 repeated on every row so the file can be filtered and pivoted on its own.
 An export with nothing recorded contains only the header.
 
 ```
-type,tag_id,tag_name,timestamp_absolute,time_period,time_match,time_continuous,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
+type,tag_id,tag_name,team,timestamp_absolute,time_period,time_match,time_continuous,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
 ```
 
 **The `type` column (since v1.1).** The CSV is a single timeline: each half
@@ -161,7 +185,8 @@ opens with a `period` row, followed by the `tag` rows of that half.
 | `tag` | An event the analyst tagged |
 | `period` | The start of a half |
 
-On a `period` row, `tag_id` and `tag_name` are empty, `timestamp_absolute`
+On a `period` row, `tag_id`, `tag_name` and `team` are empty,
+`timestamp_absolute`
 holds the start of the half and `time_period` holds its measured duration
 (`47:47 1T`); `time_match` and `time_continuous` are empty.
 
