@@ -223,6 +223,44 @@ The CSV does not include tag colors, the list of configured tags,
 `schema_version`, `total_events`, `match_duration` or `platform`; use the JSON
 export if you need them.
 
+## Tag set file
+
+A tag set is the 16-tag configuration, shared from **Tag Configuration ›
+Share tag set** and loaded with **Import tag set**. It is a separate file from
+the match export: it carries configuration, never events.
+
+```json
+{
+  "type": "playtrace-tagset",
+  "version": 1,
+  "app_version": "1.3.0",
+  "tags": [
+    { "id": 1, "name": "Goal", "color": "#00FF00", "enabled": true },
+    { "id": 2, "name": "Shot on Target", "color": "#FFD700", "enabled": true }
+  ]
+}
+```
+
+(The example shows 2 tags; a real file always has 16.)
+
+| Field | Type | Meaning |
+|---|---|---|
+| `type` | string | Always `playtrace-tagset`. Tells the file apart from a match export. |
+| `version` | integer | Format version, currently `1`. A file with another version is rejected. |
+| `app_version` | string | PlayTrace version that wrote the file. Informational only. |
+| `tags[].id` | integer | Button position, 1–16. |
+| `tags[].name` | string | Button label, at most 20 characters; may be empty. |
+| `tags[].color` | string | `#RRGGBB` hex colour. |
+| `tags[].enabled` | boolean | Whether the button appears in the match grid. |
+
+**Import rules.** The file must contain exactly 16 tags with ids 1 to 16, in
+any order, each with valid fields. Anything else is rejected as a whole and the
+current tags are left untouched. A valid file replaces all 16 tags, after a
+confirmation. Recorded events keep the tag name they had when they were tagged.
+
+You can generate a tag set with a script — for example to prepare the same
+board for a whole staff — as long as it follows these rules.
+
 ## Reading the data
 
 **Python (pandas)**
