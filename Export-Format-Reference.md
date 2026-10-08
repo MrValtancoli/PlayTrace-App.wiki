@@ -1,11 +1,11 @@
 # Export Format Reference
 
-PlayTrace exports a match as **JSON** or **CSV**. Both formats are a **public
-contract**: they are consumed by analysis scripts in Python, R and
-spreadsheets. Field names and their meaning do not change within a major
+PlayTrace exports a match as **JSON**, **CSV** or **XML** (since v1.3). All
+three are a **public contract**: JSON and CSV are consumed by analysis scripts
+in Python, R and spreadsheets, XML by video analysis software. Field names and their meaning do not change within a major
 version; any change is announced in the release notes and on this page.
 
-- File name: `PlayTrace_YYYYMMDD_HHMM.json` / `.csv` (device local time at export)
+- File name: `PlayTrace_YYYYMMDD_HHMM.json` / `.csv` / `.xml` (device local time at export)
 - Encoding: UTF-8, line endings `\n`
 - All times are **device local time**; no time zone is stored.
 
@@ -237,6 +237,90 @@ events[text_cols] = events[text_cols].apply(
 The CSV does not include tag colors, the list of configured tags,
 `schema_version`, `total_events`, `match_duration` or `platform`; use the JSON
 export if you need them.
+
+## XML (since v1.3)
+
+A **Sportscode-style XML** timeline, for video analysis software: Once,
+Hudl Sportscode, Nacsport, LongoMatch. Import it next to the match video and
+each tagged event becomes a clip.
+
+There is no published specification for this format; PlayTrace follows the
+structure every one of these programs reads. A file in exactly this shape was
+imported into **Once Sport Analyser** with every clip on the right second
+([#40](https://github.com/MrValtancoli/PlayTrace-App/issues/40)).
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<file>
+  <ALL_INSTANCES>
+    <instance>
+      <ID>1</ID>
+      <start>1420.0</start>
+      <end>1428.0</end>
+      <code>Corner</code>
+      <label>
+        <group>Team</group>
+        <text>Milan</text>
+      </label>
+    </instance>
+  </ALL_INSTANCES>
+  <ROWS>
+    <row>
+      <code>Corner</code>
+      <R>30</R>
+      <G>144</G>
+      <B>255</B>
+    </row>
+  </ROWS>
+</file>
+```
+
+### Clips
+
+PlayTrace records instants; these programs work with clips. Each event becomes
+a window around its **`time_continuous`**, the position in a video cut at the
+first second of play with the interval removed:
+
+- `start` = `time_continuous` − *before*, never below 0
+- `end` = `time_continuous` + *after*
+
+*Before* and *after* are set on the Export screen, next to the XML button, in
+whole seconds from 0 to 60 (default **5** and **3**). The app remembers the
+last values; they affect the XML only.
+
+Because the times come from `time_continuous`, the video must start at the
+first second of play and have the interval cut out — see
+[`time_continuous`](#time_continuous), including the note on halves started
+late.
+
+### Fields
+
+| Element | Meaning |
+|---|---|
+| `instance` | One clip per tagged event. |
+| `ID` | 1, 2, 3… in the order of `start`. |
+| `start`, `end` | Seconds from the first frame of the video, one decimal. |
+| `code` | The timeline row: the tag name **at tagging time**, like `tag_name`. |
+| `label` | Only on events attributed to a side (`team` in JSON/CSV): `group` is `Team`, `text` is the team name from Match Info — or `Home` / `Away` when the name is empty. Unattributed events have no label. |
+| `row` | One per `code` used in the file, in tag order, with the tag's colour as `R`, `G`, `B` (0–255). Tags never used get no row. |
+
+Notes:
+
+- **Order.** Instances are sorted by `start`; events at the same second keep
+  the order in which they were tagged.
+- **Team names, not sides.** In a video program "Corner / Milan" reads better
+  than "Corner / home", so the label carries the name. JSON and CSV keep the
+  stable values `home` / `away`. Once shows the label after the code
+  ("Corner / Milan").
+- **Renamed tags.** A tag renamed during the match produces two rows (old and
+  new name), because `code` is the name at tagging time — the same rule as
+  `tag_name`. Each `code` always has a matching `row`.
+- **Not translated.** Like the rest of the export, `Team`, `Home` and `Away`
+  are always in English, whatever the language of the app.
+- **Escaping.** `&`, `<`, `>`, `"` and `'` in names are escaped, so a team
+  called "Inter & Co" does not break the file.
+- **Colours** are written for every row; whether a program applies them is up
+  to the program (Once does not show them in its event list).
 
 ## Tag set file
 
