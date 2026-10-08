@@ -55,6 +55,21 @@ number of minutes and would drift from the video by up to a minute.
 > progress when the app was updated, fall back to
 > `half_duration + declared injury time` for the second-half base.
 
+**When a half was started late.** With **Started late**, a half begins from
+the match time the analyst declares, and `time_continuous` follows it: the
+first half starts at the declared time, and the second half is still based on
+the first half's measured duration. This matches the video as long as the
+first half was tagged in full, which is the usual case (for example, the
+second half started a few seconds after the whistle).
+
+If only part of the first half was tagged — or none of it, when tagging
+starts in the second half — the app cannot know how long the first-half video
+is, and `time_continuous` no longer matches a video of the whole match. Use
+`time_match` for those matches. A first half tagged for 26 seconds and a
+second half started late at 44:55 put an event at 44:57 of the second half at
+`89:57 (2T)` in `time_match`, but at `45:23` (0:26 + 44:57) in
+`time_continuous`.
+
 ### Worked example
 45' halves; the first half is measured at 48:00 (3 minutes declared).
 
