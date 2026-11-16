@@ -4,7 +4,7 @@
 
 | Concern | Choice |
 |---|---|
-| Framework | React Native + Expo SDK 57, TypeScript (strict) |
+| Framework | React Native + Expo SDK 58, TypeScript (strict) |
 | Navigation | React Navigation, native stack |
 | State | Zustand, with the `persist` middleware |
 | Persistence | AsyncStorage |

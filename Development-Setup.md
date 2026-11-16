@@ -1,11 +1,11 @@
 # Development Setup
 
-PlayTrace is a React Native app built with Expo (SDK 57) and TypeScript. One
+PlayTrace is a React Native app built with Expo (SDK 58) and TypeScript. One
 codebase targets both Android and iOS.
 
 ## Requirements
 
-- **Node.js LTS ≥ 20.19.4** (required by Expo SDK 57)
+- **Node.js 22.13+ or 24.3+** (required by Expo SDK 58)
 - **git**
 - To run the app, one of:
   - a phone with [Expo Go](https://expo.dev/go);
