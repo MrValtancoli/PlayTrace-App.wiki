@@ -1,11 +1,12 @@
 # Export Format Reference
 
-PlayTrace exports a match as **JSON**, **CSV** or **XML** (since v1.3). All
-three are a **public contract**: JSON and CSV are consumed by analysis scripts
-in Python, R and spreadsheets, XML by video analysis software. Field names and their meaning do not change within a major
+PlayTrace exports a match as **JSON**, **CSV**, **XML** (since v1.3) or
+**ZCL** (since v1.4). All four are a **public contract**: JSON and CSV are
+consumed by analysis scripts in Python, R and spreadsheets, XML by video
+analysis software, ZCL by the Zona Calcio Lab tools. Field names and their meaning do not change within a major
 version; any change is announced in the release notes and on this page.
 
-- File name: `PlayTrace_YYYYMMDD_HHMM.json` / `.csv` / `.xml` (device local time at export)
+- File name: `PlayTrace_YYYYMMDD_HHMM.json` / `.csv` / `.xml` / `.zclclips.json` (device local time at export)
 - Encoding: UTF-8, line endings `\n`
 - All times are **device local time**; no time zone is stored.
 
@@ -321,6 +322,81 @@ Notes:
   called "Inter & Co" does not break the file.
 - **Colours** are written for every row; whether a program applies them is up
   to the program (Once does not show them in its event list).
+
+## ZCL — Zona Calcio Lab clip format (since v1.4)
+
+The **zcl-clips** format, shared by the Zona Calcio Lab tools: ClipTrimmer,
+MatchRazor, ZclClipViewer and FootballDataHub. The format has its own
+specification and JSON Schema in
+[ZonaCalcioLab/clip-format](https://github.com/ZonaCalcioLab/clip-format);
+this section describes only how PlayTrace fills it. The output is validated
+against `zcl-clips-1.schema.json` by the test suite.
+
+```json
+{
+  "format": "zcl-clips",
+  "version": 1,
+  "generator": {"name": "PlayTrace", "version": "1.4.0"},
+  "match": {
+    "competition": "Promozione",
+    "date": "2026-10-11",
+    "venue": "Stadio Comunale",
+    "home": "Home FC",
+    "away": "Away FC",
+    "period_duration": 45
+  },
+  "sources": [
+    {"id": "live", "title": "Live tagging, no video yet"}
+  ],
+  "clips": [
+    {"source": "live", "period": 1, "t": 1425, "pre": 5, "post": 3,
+     "label": "Shot", "team": "home",
+     "extra": {"playtrace": {"tag_id": 3, "timestamp_absolute": "11/10/26 15:23:45"}}},
+    {"source": "live", "period": 2, "t": 1350, "pre": 5, "post": 3,
+     "label": "Goal",
+     "extra": {"playtrace": {"tag_id": 1, "timestamp_absolute": "11/10/26 16:33:12"}}}
+  ]
+}
+```
+
+### How PlayTrace fills it
+
+| zcl-clips | From PlayTrace |
+|---|---|
+| `generator` | `PlayTrace` and the app version (`app_version`) |
+| `match` | Match Info: `competition`, `date`, `venue`, `home`, `away`, `period_duration` = half duration. Empty fields are left out |
+| `sources` | One source, `id` `live`, with no `uri` and no `kickoffs`: live tagging has no video |
+| `clips` | One **instant** clip per tagged event, in tagging order |
+| `period` | `1` or `2`, the event's half |
+| `t` | Seconds from that half's kick-off |
+| `pre`, `post` | The clip window set on the Export screen, the same as for XML (5 s and 3 s by default) |
+| `label` | The tag name **at tagging time**, like `tag_name` |
+| `team` | `home` / `away`; left out when the event is not attributed |
+| `extra.playtrace` | `tag_id` and `timestamp_absolute` |
+
+### Times
+
+ZCL uses **period time**, not video time: `t` counts from the kick-off of the
+event's half, and added time simply continues — 45+2 in the first half is
+`2820`. The receiving tool turns it into a video position with the kick-off of
+each half in the video, which it asks for (PlayTrace does not know it).
+
+`t` is taken from `time_match`, which keeps the seconds: in the first half it
+is its value, in the second half its value minus `half_duration × 60`. It is
+not taken from `time_period`, which past the regulation time is in whole
+minutes (`45+2 1T`) and would lose up to 59 seconds.
+
+Like `time_match`, the second-half values assume the half duration was not
+changed in Match Info after the match.
+
+### Notes
+
+- **Team values, not names.** Unlike the XML label, ZCL keeps the stable
+  values `home` / `away`; the names are in `match`.
+- **Not translated.** The source title and every value are the same whatever
+  the language of the app.
+- **No video yet.** A file exported from PlayTrace never contains `uri`,
+  `kickoffs` or section clips (`start` / `end`); tools add them later.
 
 ## Tag set file
 
