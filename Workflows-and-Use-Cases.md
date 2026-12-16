@@ -60,6 +60,20 @@ half-time interval and join the two halves. With that edit, the
 > action, note it and come back to it after the match. Support for seeking is
 > tracked in [#25](https://github.com/MrValtancoli/PlayTrace-App/issues/25).
 
+**Writing notes (since v1.4).** A note tag (✎ in Tag Configuration) records
+the event when pressed, then opens a field for the note; the timer keeps
+running while you type. From a recording, use this order so the event lands
+exactly where the video stopped:
+
+1. pause the video **and** the app,
+2. press the note tag,
+3. type the note and save it,
+4. resume the video and the app together.
+
+Tags can be pressed while the clock is paused, and the time stays frozen. At
+the pitch there is nothing to pause: the event is timed at the press, and the
+note can be typed afterwards without shifting it.
+
 ---
 
 ## Coaches

@@ -95,8 +95,9 @@ second half started late at 44:55 put an event at 44:57 of the second half at
   },
   "configuration": {
     "tags": [
-      { "id": 1, "name": "Goal", "color": "#00FF00" },
-      { "id": 4, "name": "Corner", "color": "#1E90FF" }
+      { "id": 1, "name": "Goal", "color": "#00FF00", "kind": "normal" },
+      { "id": 4, "name": "Corner", "color": "#1E90FF", "kind": "normal" },
+      { "id": 16, "name": "Note", "color": "#FFD700", "kind": "note" }
     ],
     "injury_time": { "first_half": 3, "second_half": 5 }
   },
@@ -112,14 +113,25 @@ second half started late at 44:55 put an event at 44:57 of the second half at
       "timestamp_absolute": "10/06/26 15:23:45",
       "time_period": "23:45 1T",
       "time_match": "23:45 (1T)",
-      "time_continuous": "23:45"
+      "time_continuous": "23:45",
+      "note": null
+    },
+    {
+      "tag_id": 16,
+      "tag_name": "Note",
+      "team": null,
+      "timestamp_absolute": "10/06/26 15:31:02",
+      "time_period": "31:02 1T",
+      "time_match": "31:02 (1T)",
+      "time_continuous": "31:02",
+      "note": "Back four too deep, gap between the lines"
     }
   ],
   "metadata": {
-    "schema_version": 2,
-    "app_version": "1.1.0",
+    "schema_version": 3,
+    "app_version": "1.4.0",
     "export_timestamp": "10/06/26 17:05:12",
-    "total_events": 1,
+    "total_events": 2,
     "match_duration": "96:59",
     "platform": "Android"
   }
@@ -131,12 +143,14 @@ second half started late at 44:55 put an event at 44:57 of the second half at
 | `match_info.date` | string | `YYYY-MM-DD`, as entered |
 | `match_info.half_duration` | integer | Minutes per half |
 | `configuration.tags` | array | **Enabled tags only**, `id` 1–16 |
+| `configuration.tags[].kind` | string | `normal` or `note` (since v1.4); see [`note`](#note-since-v14) |
 | `configuration.injury_time.*` | integer | Declared injury minutes per half |
 | `periods` | array | Measured boundaries of the halves that have ended; see below |
 | `events` | array | Tagged events only, in tagging order |
 | `events[].tag_name` | string | Tag name at the moment of tagging |
 | `events[].team` | string or null | `home`, `away`, or `null` when the event was not attributed |
-| `metadata.schema_version` | integer | Version of this schema; `2` since v1.1 |
+| `events[].note` | string or null | Free text from a note tag, or `null` (since v1.4) |
+| `metadata.schema_version` | integer | Version of this schema: `3` since v1.4, `2` in v1.1–v1.3 |
 | `metadata.export_timestamp` | string | `DD/MM/YY HH:MM:SS` |
 | `metadata.total_events` | integer | Tagged events only — period boundaries are not events |
 | `metadata.match_duration` | string | **Measured**: the halves actually played, `MM:SS` |
@@ -183,14 +197,33 @@ Player attribution is planned separately
 ([#33](https://github.com/MrValtancoli/PlayTrace-App/issues/33)) and will add
 its own fields without changing this one.
 
+### `note` (since v1.4)
+
+Free text attached to an event by a **note tag**: a tag configured as a note
+in Tag Configuration (✎). Pressing it records the event at once, then opens a
+field where a note *can* be typed.
+
+| Value | Meaning |
+|---|---|
+| text | The note, trimmed, at most 280 characters; may contain commas, quotes and line breaks |
+| `null` (JSON) / empty (CSV) | No note: a normal tag, or a note tag closed with **No note** |
+
+- **Timed at the press, not at the save.** The four time references are those
+  of the moment the tag was pressed; typing the note does not move the event.
+- **A note tag may carry no note.** Filter on `configuration.tags[].kind`, not
+  on `note`, to find every event from note tags.
+- **Exports from v1.1–v1.3** (`schema_version` 2) have no `note` field and no
+  `kind`: read them as `null` and `normal`.
+- Notes are user text: never translated, written as typed.
+
 ## CSV
 
-One row per record, with a fixed 18-column header. Match information is
+One row per record, with a fixed 19-column header (18 before v1.4). Match information is
 repeated on every row so the file can be filtered and pivoted on its own.
 An export with nothing recorded contains only the header.
 
 ```
-type,tag_id,tag_name,team,timestamp_absolute,time_period,time_match,time_continuous,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
+type,tag_id,tag_name,team,timestamp_absolute,time_period,time_match,time_continuous,note,competition,date,venue,home_team,away_team,half_duration,injury_time_1st,injury_time_2nd,app_version,export_timestamp
 ```
 
 **The `type` column (since v1.1).** The CSV is a single timeline: each half
@@ -204,7 +237,11 @@ opens with a `period` row, followed by the `tag` rows of that half.
 On a `period` row, `tag_id`, `tag_name` and `team` are empty,
 `timestamp_absolute`
 holds the start of the half and `time_period` holds its measured duration
-(`47:47 1T`); `time_match` and `time_continuous` are empty.
+(`47:47 1T`); `time_match`, `time_continuous` and `note` are empty.
+
+> **Since v1.4 the `note` column sits after `time_continuous`**, so every
+> column from `competition` on moved one place to the right. Read columns by
+> name, not by position.
 
 > **The number of rows is not the number of events.** Filter on the type
 > column first: `df[df.type == "tag"]`. Because `tag_id` is empty on period
@@ -263,6 +300,7 @@ imported into **Once Sport Analyser** with every clip on the right second
         <group>Team</group>
         <text>Milan</text>
       </label>
+      <free_text>Back four too deep</free_text>
     </instance>
   </ALL_INSTANCES>
   <ROWS>
@@ -302,6 +340,7 @@ late.
 | `ID` | 1, 2, 3… in the order of `start`. |
 | `start`, `end` | Seconds from the first frame of the video, one decimal. |
 | `code` | The timeline row: the tag name **at tagging time**, like `tag_name`. |
+| `free_text` | Only on events with a note (since v1.4): the note text. |
 | `label` | Only on events attributed to a side (`team` in JSON/CSV): `group` is `Team`, `text` is the team name from Match Info — or `Home` / `Away` when the name is empty. Unattributed events have no label. |
 | `row` | One per `code` used in the file, in tag order, with the tag's colour as `R`, `G`, `B` (0–255). Tags never used get no row. |
 
@@ -372,6 +411,7 @@ against `zcl-clips-1.schema.json` by the test suite.
 | `pre`, `post` | The clip window set on the Export screen, the same as for XML (5 s and 3 s by default) |
 | `label` | The tag name **at tagging time**, like `tag_name` |
 | `team` | `home` / `away`; left out when the event is not attributed |
+| `note` | The event's note (since v1.4); left out when there is none |
 | `extra.playtrace` | `tag_id` and `timestamp_absolute` |
 
 ### Times
@@ -410,8 +450,8 @@ the match export: it carries configuration, never events.
   "version": 1,
   "app_version": "1.3.0",
   "tags": [
-    { "id": 1, "name": "Goal", "color": "#00FF00", "enabled": true },
-    { "id": 2, "name": "Shot on Target", "color": "#FFD700", "enabled": true }
+    { "id": 1, "name": "Goal", "color": "#00FF00", "enabled": true, "kind": "normal" },
+    { "id": 2, "name": "Shot on Target", "color": "#FFD700", "enabled": true, "kind": "normal" }
   ]
 }
 ```
@@ -427,6 +467,7 @@ the match export: it carries configuration, never events.
 | `tags[].name` | string | Button label, at most 20 characters; may be empty. |
 | `tags[].color` | string | `#RRGGBB` hex colour. |
 | `tags[].enabled` | boolean | Whether the button appears in the match grid. |
+| `tags[].kind` | string | `normal` or `note` (since v1.4). Optional: files without it read as `normal`. |
 
 **Import rules.** The file must contain exactly 16 tags with ids 1 to 16, in
 any order, each with valid fields. Anything else is rejected as a whole and the
