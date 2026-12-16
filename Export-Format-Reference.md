@@ -385,7 +385,7 @@ against `zcl-clips-1.schema.json` by the test suite.
     "period_duration": 45
   },
   "sources": [
-    {"id": "live", "title": "Live tagging, no video yet"}
+    {"id": "live", "title": "Live tagging, no video yet", "kickoffs": {"1": 0, "2": 2843}}
   ],
   "clips": [
     {"source": "live", "period": 1, "t": 1425, "pre": 5, "post": 3,
@@ -404,7 +404,7 @@ against `zcl-clips-1.schema.json` by the test suite.
 |---|---|
 | `generator` | `PlayTrace` and the app version (`app_version`) |
 | `match` | Match Info: `competition`, `date`, `venue`, `home`, `away`, `period_duration` = half duration. Empty fields are left out |
-| `sources` | One source, `id` `live`, with no `uri` and no `kickoffs`: live tagging has no video |
+| `sources` | One source, `id` `live`, with no `uri`: live tagging has no video. Its `kickoffs` are positions in a continuous recording (since v1.4, see below) |
 | `clips` | One **instant** clip per tagged event, in tagging order |
 | `period` | `1` or `2`, the event's half |
 | `t` | Seconds from that half's kick-off |
@@ -429,14 +429,37 @@ minutes (`45+2 1T`) and would lose up to 59 seconds.
 Like `time_match`, the second-half values assume the half duration was not
 changed in Match Info after the match.
 
+### Kick-offs of the live source
+
+The live source has no video, but its `kickoffs` place the halves on a
+**continuous recording** of the match — cut at the first second of play,
+interval removed, halves joined, the same edit as
+[`time_continuous`](#time_continuous):
+
+| Key | Value |
+|---|---|
+| `"1"` | Always `0` |
+| `"2"` | The first half's **measured** duration in seconds, added time included — the same base as `time_continuous`. Written only once the second half has kicked off |
+
+A tool with such a recording therefore needs **one offset**, where the first
+half starts in its video:
+
+```
+video_time = offset + kickoffs[period] + t
+```
+
+With `kickoffs` `{"1": 0, "2": 2843}`, a second-half clip at `t` `600` is
+3443 s into the match, exactly its `time_continuous` (57:23). With a recording
+that is not cut that way, the tool asks for each half's kick-off as before.
+
 ### Notes
 
 - **Team values, not names.** Unlike the XML label, ZCL keeps the stable
   values `home` / `away`; the names are in `match`.
 - **Not translated.** The source title and every value are the same whatever
   the language of the app.
-- **No video yet.** A file exported from PlayTrace never contains `uri`,
-  `kickoffs` or section clips (`start` / `end`); tools add them later.
+- **No video yet.** A file exported from PlayTrace never contains `uri` or
+  section clips (`start` / `end`); tools add them later.
 
 ## Tag set file
 
