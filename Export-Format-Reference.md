@@ -367,7 +367,7 @@ Notes:
 The **zcl-clips** format, shared by the Zona Calcio Lab tools: ClipTrimmer,
 MatchRazor, ZclClipViewer and FootballDataHub. The format has its own
 specification and JSON Schema in
-[ZonaCalcioLab/clip-format](https://github.com/ZonaCalcioLab/clip-format);
+[ZonaCalcioLab/zcl-clips](https://github.com/ZonaCalcioLab/zcl-clips);
 this section describes only how PlayTrace fills it. The output is validated
 against `zcl-clips-1.schema.json` by the test suite.
 
